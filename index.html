@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ekspedisi Hutan Biologi (2 Opsi)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body {
+      background: #0b190f;
+      color: #e6f4ea;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .game-frame {
+      width: 100%;
+      max-width: 720px;
+      background: linear-gradient(180deg, #102a17 0%, #1c4424 55%, #0d2112 100%);
+      border: 2px solid #3c7a49;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+    }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 18px;
+      background: rgba(0,0,0,0.45);
+      border-bottom: 1px solid #3c7a49;
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .viewport {
+      position: relative;
+      padding: 28px 22px;
+      min-height: 350px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      background:
+        linear-gradient(90deg, rgba(5,15,8,0.85) 0%, transparent 18%, transparent 82%, rgba(5,15,8,0.85) 100%),
+        linear-gradient(180deg, rgba(16,42,23,0.4) 0%, rgba(28,68,36,0.15) 60%, rgba(5,15,8,0.75) 100%);
+    }
+    .badge {
+      display: inline-block;
+      background: #2e6b3a;
+      color: #d7f5dc;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      letter-spacing: 0.5px;
+    }
+    h1, h2 { margin-bottom: 12px; line-height: 1.3; }
+    p { margin-bottom: 18px; line-height: 1.6; color: #cde8d2; max-width: 580px; }
+    .options {
+      width: 100%;
+      max-width: 540px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    @media (max-width: 520px) {
+      .options { grid-template-columns: 1fr; }
+    }
+    button {
+      background: #1f4f2a;
+      color: #f0fdf4;
+      border: 1px solid #4fa862;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    button:hover { background: #2d6f3b; }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.65; cursor: not-allowed; }
+    .feedback {
+      margin-top: 14px;
+      font-size: 14px;
+      font-weight: bold;
+      min-height: 22px;
+    }
+    .ok { color: #86efac; }
+    .bad { color: #fca5a5; }
+    .btn-next { margin-top: 12px; background: #3b8249; }
+  </style>
+</head>
+<body>
+  <div class="game-frame">
+    <div class="hud">
+      <span id="hud-pos">Posisi: Pintu Hutan</span>
+      <span id="hud-energy">Energi: 100</span>
+      <span id="hud-score">Skor: 0</span>
+    </div>
+    <div class="viewport" id="screen"></div>
+  </div>
+
+  <script>
+    const QUESTIONS_PER_POS = 5;
+
+    const questionBank = [
+      {
+        nama: "Pos 1 — Pinggir Hutan",
+        pool: [
+          { q: "Makhluk hidup bernapas untuk memperoleh...", opts: ["Oksigen", "Nitrogen"], ans: 0 },
+          { q: "Bagian tumbuhan yang menyerap air dari tanah adalah...", opts: ["Akar", "Bunga"], ans: 0 },
+          { q: "Hewan pemakan tumbuhan disebut...", opts: ["Herbivora", "Karnivora"], ans: 0 },
+          { q: "Penyesuaian diri makhluk hidup terhadap lingkungan disebut...", opts: ["Adaptasi", "Ekskresi"], ans: 0 },
+          { q: "Proses tumbuhan hijau membuat makanan sendiri disebut...", opts: ["Fotosintesis", "Fermentasi"], ans: 0 },
+          { q: "Pertambahan tinggi dan ukuran tubuh disebut...", opts: ["Tumbuh", "Iritabilitas"], ans: 0 },
+          { q: "Tempat utama berlangsungnya fotosintesis adalah...", opts: ["Daun", "Akar"], ans: 0 },
+          { q: "Hewan pemakan daging disebut...", opts: ["Herbivora", "Karnivora"], ans: 1 },
+          { q: "Kepekaan makhluk hidup terhadap rangsangan disebut...", opts: ["Iritabilitas", "Transpirasi"], ans: 0 },
+          { q: "Hewan pemakan tumbuhan sekaligus hewan disebut...", opts: ["Herbivora", "Omnivora"], ans: 1 }
+        ]
+      },
+      {
+        nama: "Pos 2 — Jalur Rimbun",
+        pool: [
+          { q: "Unit struktural dan fungsional terkecil makhluk hidup adalah...", opts: ["Sel", "Jaringan"], ans: 0 },
+          { q: "Organel sel tumbuhan yang mengandung klorofil adalah...", opts: ["Kloroplas", "Lisosom"], ans: 0 },
+          { q: "Bagian sel yang mengatur aktivitas sel adalah...", opts: ["Nukleus", "Dinding sel"], ans: 0 },
+          { q: "Jaringan pengangkut air dari akar ke daun adalah...", opts: ["Xilem", "Floem"], ans: 0 },
+          { q: "Organel penghasil energi utama pada sel adalah...", opts: ["Mitokondria", "Vakuola"], ans: 0 },
+          { q: "Jaringan pengangkut hasil fotosintesis ke seluruh tubuh adalah...", opts: ["Xilem", "Floem"], ans: 1 },
+          { q: "Sel tanpa membran inti disebut sel...", opts: ["Eukariotik", "Prokariotik"], ans: 1 },
+          { q: "Bagian terluar yang memberi bentuk kaku pada sel tumbuhan adalah...", opts: ["Dinding sel", "Ribosom"], ans: 0 },
+          { q: "Kumpulan sel dengan bentuk dan fungsi sama disebut...", opts: ["Organ", "Jaringan"], ans: 1 },
+          { q: "Organel yang berperan dalam sintesis protein adalah...", opts: ["Ribosom", "Sentriol"], ans: 0 }
+        ]
+      },
+      {
+        nama: "Pos 3 — Tengah Hutan",
+        pool: [
+          { q: "Dalam rantai makanan, tumbuhan hijau berperan sebagai...", opts: ["Produsen", "Konsumen II"], ans: 0 },
+          { q: "Hubungan saling menguntungkan pada lumut kerak disebut simbiosis...", opts: ["Mutualisme", "Parasitisme"], ans: 0 },
+          { q: "Gas yang dilepaskan tumbuhan saat fotosintesis adalah...", opts: ["Oksigen", "Metana"], ans: 0 },
+          { q: "Organisme pengurai sisa makhluk hidup menjadi zat hara adalah...", opts: ["Dekomposer", "Herbivora"], ans: 0 },
+          { q: "Komponen abiotik dalam ekosistem hutan adalah...", opts: ["Cahaya matahari", "Jamur"], ans: 0 },
+          { q: "Satu pihak untung dan pihak lain dirugikan disebut...", opts: ["Mutualisme", "Parasitisme"], ans: 1 },
+          { q: "Pemakan langsung produsen pada rantai makanan disebut...", opts: ["Konsumen I", "Konsumen puncak"], ans: 0 },
+          { q: "Kumpulan beberapa populasi yang saling berinteraksi disebut...", opts: ["Komunitas", "Individu"], ans: 0 },
+          { q: "Tumbuhan menempel pada pohon tanpa merugikannya adalah...", opts: ["Komensalisme", "Predasi"], ans: 0 },
+          { q: "Sumber energi utama bagi hampir seluruh ekosistem adalah...", opts: ["Matahari", "Angin"], ans: 0 }
+        ]
+      },
+      {
+        nama: "Pos 4 — Puncak Hutan",
+        pool: [
+          { q: "Pertukaran oksigen dan karbon dioksida di paru-paru terjadi di...", opts: ["Alveolus", "Trakea"], ans: 0 },
+          { q: "Pembuluh darah yang membawa darah keluar dari jantung adalah...", opts: ["Arteri", "Vena"], ans: 0 },
+          { q: "Unit pewarisan sifat dari induk ke keturunan disebut...", opts: ["Gen", "Enzim"], ans: 0 },
+          { q: "Enzim di lambung yang memecah protein adalah...", opts: ["Pepsin", "Amilase"], ans: 0 },
+          { q: "Bagian otak yang menjaga keseimbangan tubuh adalah...", opts: ["Otak kecil (serebelum)", "Sumsum lanjutan"], ans: 0 },
+          { q: "Komponen darah yang melawan infeksi kuman adalah...", opts: ["Sel darah merah", "Sel darah putih"], ans: 1 },
+          { q: "Organ manusia yang menyaring darah dan menghasilkan urine adalah...", opts: ["Ginjal", "Hati"], ans: 0 },
+          { q: "Alel yang selalu tampak fenotipnya disebut alel...", opts: ["Resesif", "Dominan"], ans: 1 },
+          { q: "Tempat utama penyerapan sari makanan di pencernaan adalah...", opts: ["Usus halus", "Kerongkongan"], ans: 0 },
+          { q: "Ruang jantung yang memompa darah kaya oksigen ke tubuh adalah...", opts: ["Serambi kanan", "Bilik kiri"], ans: 1 }
+        ]
+      }
+    ];
+
+    const obstacleBank = [
+      {
+        judul: "Hambatan: Akar Pohon Melintang",
+        cerita: "Akar pohon raksasa menutup jalur setapak yang licin.",
+        pilihan: [
+          { teks: "Melangkah perlahan", efek: 0, info: "Aman! Kamu melewati akar tanpa terjatuh." },
+          { teks: "Melompat cepat", efek: -15, info: "Terpeleset sedikit! Energi berkurang 15." }
+        ]
+      },
+      {
+        judul: "Hambatan: Hujan Deras Tiba-Tiba",
+        cerita: "Hujan mulai turun deras di tengah hutan.",
+        pilihan: [
+          { teks: "Berteduh di bawah daun rapat", efek: 0, info: "Langkah tepat! Energi tetap terjaga." },
+          { teks: "Lari menembus hujan", efek: -20, info: "Kedinginan dan lelah! Energi berkurang 20." }
+        ]
+      },
+      {
+        judul: "Hambatan: Jembatan Kayu Lapuk",
+        cerita: "Jembatan kayu tua terbentang di atas sungai kecil.",
+        pilihan: [
+          { teks: "Uji pijakan satu per satu", efek: 0, info: "Berhasil menyeberang dengan selamat!" },
+          { teks: "Jalan cepat menyeberang", efek: -15, info: "Papan patah! Kamu harus memanjat naik (-15 energi)." }
+        ]
+      },
+      {
+        judul: "Hambatan: Kabut Tebal di Jalur",
+        cerita: "Kabut putih turun pekat sehingga tanda jalur samar.",
+        pilihan: [
+          { teks: "Ikuti arah penanda pos", efek: 0, info: "Tepat! Kamu tetap di jalur yang benar." },
+          { teks: "Terus jalan menebak arah", efek: -15, info: "Sempat berputar-putar! Energi berkurang 15." }
+        ]
+      },
+      {
+        judul: "Hambatan: Semak Berduri Menghadang",
+        cerita: "Rumpun tanaman berduri tumbuh rapat di jalan.",
+        pilihan: [
+          { teks: "Sibakkan dengan ranting", efek: 0, info: "Aman! Tidak tergores duri." },
+          { teks: "Terobos dengan tangan kosong", efek: -15, info: "Tergores duri! Energi berkurang 15." }
+        ]
+      }
+    ];
+
+    function pickRandom(array, count) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, Math.min(count, copy.length));
+    }
+
+    let activePosQuestions = [];
+    let activeObstacles = [];
+    let posIdx = 0;
+    let qIdx = 0;
+    let energy = 100;
+    let score = 0;
+
+    const screen = document.getElementById("screen");
+    const hudPos = document.getElementById("hud-pos");
+    const hudEnergy = document.getElementById("hud-energy");
+    const hudScore = document.getElementById("hud-score");
+
+    function updateHud(label) {
+      if (label) hudPos.textContent = label;
+      hudEnergy.textContent = `Energi: ${Math.max(0, energy)}`;
+      hudScore.textContent = `Skor: ${score}`;
+    }
+
+    function startNewRun() {
+      posIdx = 0;
+      qIdx = 0;
+      energy = 100;
+      score = 0;
+      activePosQuestions = questionBank.map(pos => ({
+        nama: pos.nama,
+        soal: pickRandom(pos.pool, QUESTIONS_PER_POS)
+      }));
+      activeObstacles = pickRandom(obstacleBank, questionBank.length - 1);
+      showQuestion();
+    }
+
+    function showIntro() {
+      posIdx = 0; qIdx = 0; energy = 100; score = 0;
+      updateHud("Posisi: Pintu Hutan");
+      screen.innerHTML = `
+        <div class="badge">MINI-GAME BIOLOGI</div>
+        <h1>Ekspedisi Hutan Biologi</h1>
+        <p>Tiap soal memiliki <strong>2 opsi</strong>. Jawab <strong>5 soal</strong> acak di tiap pos, hadapi hambatan acak di jalan, dan capai <strong>Pos 4</strong>!</p>
+        <button onclick="startNewRun()">Mulai Ekspedisi</button>
+      `;
+    }
+
+    function showQuestion() {
+      if (energy <= 0) return showGameOver();
+      const pos = activePosQuestions[posIdx];
+      const item = pos.soal[qIdx];
+      updateHud(`${pos.nama} (${qIdx + 1}/${QUESTIONS_PER_POS})`);
+
+      const btns = item.opts.map((opt, i) =>
+        `<button onclick="checkAnswer(${i})">${opt}</button>`
+      ).join("");
+
+      screen.innerHTML = `
+        <div class="badge">${pos.nama} — Soal ${qIdx + 1} dari ${QUESTIONS_PER_POS}</div>
+        <h2>${item.q}</h2>
+        <div class="options" id="opts">${btns}</div>
+        <div class="feedback" id="fb"></div>
+      `;
+    }
+
+    function checkAnswer(choice) {
+      const item = activePosQuestions[posIdx].soal[qIdx];
+      const fb = document.getElementById("fb");
+      document.querySelectorAll("#opts button").forEach(b => b.disabled = true);
+
+      if (choice === item.ans) {
+        score += 10;
+        fb.className = "feedback ok";
+        fb.textContent = "Benar! +10 skor.";
+      } else {
+        energy -= 10;
+        fb.className = "feedback bad";
+        fb.textContent = "Kurang tepat! -10 energi.";
+      }
+      updateHud();
+
+      const nextBtn = document.createElement("button");
+      nextBtn.className = "btn-next";
+      nextBtn.textContent = qIdx < QUESTIONS_PER_POS - 1 ? "Soal Berikutnya" : "Lanjutkan Perjalanan";
+      nextBtn.onclick = () => {
+        if (energy <= 0) return showGameOver();
+        if (qIdx < QUESTIONS_PER_POS - 1) {
+          qIdx++;
+          showQuestion();
+        } else if (posIdx < activePosQuestions.length - 1) {
+          showObstacle();
+        } else {
+          showWin();
+        }
+      };
+      screen.appendChild(nextBtn);
+    }
+
+    function showObstacle() {
+      const h = activeObstacles[posIdx];
+      updateHud("Di Perjalanan...");
+      const btns = h.pilihan.map((p, i) =>
+        `<button onclick="resolveObstacle(${i})">${p.teks}</button>`
+      ).join("");
+
+      screen.innerHTML = `
+        <div class="badge">HAMBATAN HUTAN</div>
+        <h2>${h.judul}</h2>
+        <p>${h.cerita}</p>
+        <div class="options" id="opts">${btns}</div>
+        <div class="feedback" id="fb"></div>
+      `;
+    }
+
+    function resolveObstacle(idx) {
+      const h = activeObstacles[posIdx].pilihan[idx];
+      const fb = document.getElementById("fb");
+      document.querySelectorAll("#opts button").forEach(b => b.disabled = true);
+
+      energy += h.efek;
+      fb.className = h.efek === 0 ? "feedback ok" : "feedback bad";
+      fb.textContent = h.info;
+      updateHud();
+
+      const btn = document.createElement("button");
+      btn.className = "btn-next";
+      btn.textContent = `Masuk ke Pos ${posIdx + 2}`;
+      btn.onclick = () => {
+        if (energy <= 0) return showGameOver();
+        posIdx++;
+        qIdx = 0;
+        showQuestion();
+      };
+      screen.appendChild(btn);
+    }
+
+    function showWin() {
+      updateHud("Tamat!");
+      screen.innerHTML = `
+        <div class="badge">MISI SELESAI</div>
+        <h1>Selamat! Kamu Menaklukkan Hutan Biologi</h1>
+        <p>Semua 4 pos berhasil dilalui.<br>Skor Akhir: <strong>${score}</strong> | Sisa Energi: <strong>${energy}</strong></p>
+        <button onclick="startNewRun()">Main Lagi (Set Acak Baru)</button>
+      `;
+    }
+
+    function showGameOver() {
+      updateHud("Energi Habis");
+      screen.innerHTML = `
+        <div class="badge">ENERGI HABIS</div>
+        <h1>Perjalanan Terhenti</h1>
+        <p>Energimu habis sebelum mencapai Pos 4.<br>Skor Sementara: <strong>${score}</strong></p>
+        <button onclick="startNewRun()">Coba Lagi (Set Acak Baru)</button>
+      `;
+    }
+
+    showIntro();
+  </script>
+</body>
+</html>
